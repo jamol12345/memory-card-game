@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Memory Game Remastered</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app is-menu">
+    <header class="top">
+      <button class="icon-btn back-btn" id="backBtn" type="button" aria-label="Назад">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </button>
+    </header>
+
+    <section class="screen screen-menu is-active" id="menuScreen">
+      <div class="logo-area">
+        <div class="logo-card">❓</div>
+        <div class="logo-card logo-card-2">🦄</div>
+      </div>
+      <h1 class="game-title">Memory<br>Master</h1>
+      <button class="big-btn play-btn" id="playBtn" type="button">ИГРАТЬ</button>
+    </section>
+
+    <section class="screen screen-difficulty" id="difficultyScreen">
+      <h2 class="screen-title">Уровень сложности</h2>
+      <div class="level-grid">
+        <button class="level-card" type="button" data-mode="easy">
+          <span class="lvl-icon">🐣</span>
+          <span class="lvl-name">Легко</span>
+        </button>
+        <button class="level-card" type="button" data-mode="medium">
+          <span class="lvl-icon">🦊</span>
+          <span class="lvl-name">Средне</span>
+        </button>
+        <button class="level-card" type="button" data-mode="hard">
+          <span class="lvl-icon">🔥</span>
+          <span class="lvl-name">Сложно</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="screen screen-game" id="gameScreen">
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Ходы</span>
+          <span class="hud-value" id="moves">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Раунд</span>
+          <span class="hud-value" id="roundText">1</span>
+        </div>
+        <div class="hud-item" id="timerStat">
+          <span class="hud-label">Время</span>
+          <span class="hud-value" id="timeText">--</span>
+        </div>
+      </div>
+      
+      <div class="timebar-wrap" id="timebar">
+        <div class="timebar-fill" id="timeBar"></div>
+      </div>
+
+      <div class="board-container">
+        <div class="board" id="board"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="winOverlay">
+    <div class="modal">
+      <div class="modal-stars">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+      <h2 class="modal-title" id="winTitle">Победа!</h2>
+      <p class="modal-sub" id="winSubtitle">Все раунды пройдены</p>
+      <div class="modal-stats">
+        <div class="m-stat">👣 <b id="winMoves">0</b></div>
+        <div class="m-stat">⏱️ <b id="winTime">--</b></div>
+      </div>
+      <button class="big-btn" onclick="goToMenu()">В МЕНЮ</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
