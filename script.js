@@ -42,13 +42,13 @@ const modes = {
 
 const symbols = ["🍕", "🚀", "🦄", "🐱", "🌵", "🎸", "🍦", "🎈", "💎", "🧩", "🎁", "🍄", "🐙", "🔥", "⭐", "🥑"];
 
-// Состояние игры
+// Состояние игры (firstCard, secondCard, lockBoard — только логика карт)
 let state = {
   mode: null,
   round: 1,
   moves: 0,
   matchedPairs: 0,
-  isLocked: false,     // Блокировка кликов во время анимации
+  lockBoard: false,
   firstCard: null,
   secondCard: null,
   timerId: null,
@@ -106,7 +106,7 @@ function startRound() {
   state.matchedPairs = 0;
   state.firstCard = null;
   state.secondCard = null;
-  state.isLocked = false; // Разблокируем
+  state.lockBoard = false;
   
   // Обновляем UI
   movesEl.textContent = state.moves;
@@ -157,10 +157,8 @@ function generateBoard() {
 }
 
 function handleCardClick(card) {
-  // 1. Проверки: заблокировано, уже открыта, уже найдена
-  if (state.isLocked || card.classList.contains('is-flipped') || card.classList.contains('matched')) return;
+  if (state.lockBoard || card.classList.contains('is-flipped') || card.classList.contains('matched')) return;
 
-  // 2. Переворачиваем
   card.classList.add('is-flipped');
   sounds.flip();
 
@@ -168,6 +166,7 @@ function handleCardClick(card) {
     state.firstCard = card;
   } else {
     state.secondCard = card;
+    state.lockBoard = true;
     state.moves++;
     movesEl.textContent = state.moves;
     checkForMatch();
@@ -175,7 +174,6 @@ function handleCardClick(card) {
 }
 
 function checkForMatch() {
-  state.isLocked = true; // Блокируем поле пока проверяем
   const isMatch = state.firstCard.dataset.symbol === state.secondCard.dataset.symbol;
 
   if (isMatch) {
@@ -186,44 +184,45 @@ function checkForMatch() {
 }
 
 function disableCards() {
-  // ЛОГИКА: Оставляем открытыми и запрещаем клик
+  // Карты остаются в DOM, на месте; только добавляем состояние matched и отключаем клик
+  const card1 = state.firstCard;
+  const card2 = state.secondCard;
   setTimeout(() => {
-    state.firstCard.classList.add('matched');
-    state.secondCard.classList.add('matched');
-    
+    card1.classList.add('matched');
+    card2.classList.add('matched');
     sounds.match();
     showToast("Отлично! 👍");
-    
     state.matchedPairs++;
     resetBoard();
-    
-    // Проверка конца раунда
     if (state.matchedPairs === modes[state.mode].pairs) {
       setTimeout(endRound, 1000);
     }
-  }, 300);
+  }, 320);
 }
 
-function unflipCards() {
-  // Добавляем класс ошибки для визуальной обратной связи
-  state.firstCard.classList.add('mismatch');
-  state.secondCard.classList.add('mismatch');
-  
-  sounds.error(); // Звук ошибки
-  showToast("Не совпало! 😕");
+// Тайминг несовпадения: сначала вторая карта дооткрывается, потом 900–1100 ms просмотра
+const FLIP_DURATION_MS = 550;
+const VIEW_AFTER_FLIP_MS = 1000;
+const MISMATCH_CLOSE_DELAY_MS = FLIP_DURATION_MS + VIEW_AFTER_FLIP_MS;
 
-  // Увеличиваем задержку до 1.2 секунд, чтобы игрок успел рассмотреть и запомнить
+function unflipCards() {
+  const card1 = state.firstCard;
+  const card2 = state.secondCard;
+
+  // Сообщение и звук — только когда закрываем, после того как игрок увидел обе карты
   setTimeout(() => {
-    state.firstCard.classList.remove('is-flipped', 'mismatch');
-    state.secondCard.classList.remove('is-flipped', 'mismatch');
-    
-    resetBoard(); // Разблокируем поле и обнуляем карты
-  }, 1200); 
+    sounds.error();
+    showToast("Не совпало! 😕");
+    card1.classList.remove('is-flipped');
+    card2.classList.remove('is-flipped');
+    resetBoard();
+  }, MISMATCH_CLOSE_DELAY_MS);
 }
 
 function resetBoard() {
-  [state.firstCard, state.secondCard] = [null, null];
-  state.isLocked = false;
+  state.firstCard = null;
+  state.secondCard = null;
+  state.lockBoard = false;
 }
 
 function endRound() {

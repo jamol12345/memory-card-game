@@ -161,21 +161,23 @@ body {
   gap: 12px;
   grid-template-columns: repeat(var(--cols, 4), 1fr);
   width: min(90vw, 500px);
-  perspective: 1000px; /* Важно для 3D */
+  perspective: 1000px;
 }
 
-/* --- КАРТОЧКА (ГЛАВНОЕ) --- */
+/* --- КАРТОЧКА: 3D flip, без reflow, плавная физика --- */
 .card {
   position: relative;
-  aspect-ratio: 1 / 1; /* Квадрат */
+  aspect-ratio: 1 / 1;
   background: transparent;
   border: none;
   padding: 0;
   cursor: pointer;
-  /* Анимация появления */
   opacity: 0;
   transform: translateY(30px) scale(0.8);
   animation: dealCard 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+.card:active:not(.matched):not(.is-flipped) {
+  transform: scale(0.98);
 }
 
 .card-inner {
@@ -183,25 +185,38 @@ body {
   width: 100%;
   height: 100%;
   text-align: center;
-  transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 0.55s cubic-bezier(0.34, 1.25, 0.64, 1);
+  will-change: transform;
+  transform: translateZ(0) rotateY(0deg);
 }
 
 .card.is-flipped .card-inner {
-  transform: rotateY(180deg);
+  transform: translateZ(0) rotateY(180deg);
+}
+
+/* Лёгкое приподнятие и тень при открытой карте */
+.card.is-flipped {
+  z-index: 1;
+}
+.card.is-flipped .card-back {
+  box-shadow: var(--shadow-card), 0 8px 25px rgba(0, 0, 0, 0.12);
 }
 
 .card-face {
   position: absolute;
   inset: 0;
-  backface-visibility: hidden; /* Скрываем обратную сторону */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: clamp(24px, 6vw, 42px);
   box-shadow: var(--shadow-card);
-  border-bottom: 4px solid rgba(0,0,0,0.1); /* 3D эффект без бордера */
+  border-bottom: 4px solid rgba(0,0,0,0.1);
+  transform-style: preserve-3d;
 }
 
 /* Рубашка */
@@ -220,19 +235,19 @@ body {
   border: 2px solid white; /* Чтобы эмодзи не прилипал к краю */
 }
 
-/* Состояния */
+/* Совпадение: остаются открытыми, не удаляются, лёгкий пульс и свечение */
 .card.matched {
-  pointer-events: none; /* ЗАПРЕТ НАЖАТИЯ */
-  animation: popMatch 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: none;
+  animation: matchedPulse 0.6s cubic-bezier(0.34, 1.25, 0.64, 1) forwards;
 }
 .card.matched .card-back {
   background: #f0fff4;
   border-color: #4ECDC4;
-  box-shadow: 0 0 15px #4ecdc488;
+  box-shadow: 0 0 20px #4ecdc4aa, 0 4px 0 rgba(0,0,0,0.08);
 }
 
 .card.mismatch {
-  animation: shake 0.4s ease-in-out;
+  animation: shake 0.45s cubic-bezier(0.34, 1.25, 0.64, 1) both;
 }
 
 /* --- ОВЕРЛЕИ --- */
@@ -264,26 +279,28 @@ body {
 @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-10deg); } 50% { transform: translateY(-10px) rotate(-10deg); } }
 @keyframes dealCard { to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes popMatch { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
-@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-5deg); } 75% { transform: translateX(5px) rotate(5deg); } }
-/* Анимация при несовпадении */
+@keyframes matchedPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-4px, 0, 0); }
+  30% { transform: translate3d(4px, 0, 0); }
+  45% { transform: translate3d(-3px, 0, 0); }
+  60% { transform: translate3d(3px, 0, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+  90% { transform: translate3d(2px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+/* Визуальная обратная связь при несовпадении (карты остаются на месте) */
 .card.mismatch .card-back {
-  background: #fff1f1; /* Нежно-красный фон */
-  border: 2px solid var(--primary); /* Красная рамка */
+  background: #fff1f1;
+  border: 2px solid var(--primary);
   color: var(--primary);
 }
 
-.card.mismatch {
-  animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
-}
-
-/* Более выразительная тряска */
-@keyframes shake {
-  10%, 90% { transform: translate3d(-1px, 0, 0); }
-  20%, 80% { transform: translate3d(2px, 0, 0); }
-  30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-  40%, 60% { transform: translate3d(4px, 0, 0); }
-}
 @keyframes pulse-border {
   from { box-shadow: 0 0 0px rgba(255, 107, 107, 0); }
   to { box-shadow: 0 0 10px rgba(255, 107, 107, 0.5); }
